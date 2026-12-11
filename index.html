@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Position Size Calculator — HARIHARAN SYSTEM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Position size calculator extracted from the HARIHARAN SYSTEM trading journal.">
+<meta name="theme-color" content="#070A10">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lot Calc">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Same design tokens as the HARIHARAN SYSTEM */
+  :root {
+    --paper: #070A10; --card: rgba(16, 23, 36, 0.72); --card-solid: #0B1220;
+    --ink: #F7F9FF; --ink-soft: #D0D8EC; --ink-faint: #A9B4D0;
+    --line: rgba(255,255,255,0.15); --line-strong: rgba(255,255,255,0.28);
+    --profit: #34D399; --loss: #FB7185; --grid: rgba(255,255,255,0.05);
+    --accent: #22D3EE; --neon-a: #22D3EE; --neon-b: #34D399; --glow: 56, 189, 248;
+    --glow-a: rgba(34,211,238,0.17); --glow-b: rgba(139,92,246,0.15); --glow-c: rgba(52,211,153,0.11);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.6; overflow-x: hidden; }
+  .app { position: relative; isolation: isolate; min-height: 100vh; min-height: 100dvh; padding: calc(1.6rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(3rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left)); }
+  /* ambient glows + dot grid */
+  .app::before { content: ""; position: fixed; inset: -20vmax; z-index: -1; pointer-events: none;
+    background: radial-gradient(40vmax 34vmax at 12% 8%, var(--glow-a), transparent 60%), radial-gradient(36vmax 32vmax at 92% 14%, var(--glow-b), transparent 60%), radial-gradient(44vmax 40vmax at 50% 108%, var(--glow-c), transparent 62%);
+    animation: ambientDrift 28s ease-in-out infinite alternate; }
+  .app::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px); background-size: 30px 30px;
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000, transparent 75%); mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000, transparent 75%); }
+  @keyframes ambientDrift { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(2vmax,-1.5vmax,0) scale(1.06); } }
+  @keyframes dotPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+  .wrap { max-width: 640px; margin: 0 auto; width: 100%; }
+
+  header { margin-bottom: 1.4rem; }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--ink-soft); margin: 0 0 0.5rem; letter-spacing: 0.02em; }
+  .eyebrow::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 0.65rem; vertical-align: middle; background: var(--neon-a); box-shadow: 0 0 10px var(--neon-a), 0 0 22px var(--neon-a); animation: dotPulse 2.4s ease-in-out infinite; }
+  h1 { font-family: 'Space Grotesk', sans-serif; font-weight: 700; letter-spacing: -0.025em; font-size: clamp(28px, 8vw, 38px); line-height: 1.15; margin: 0 0 0.5rem;
+    background: linear-gradient(92deg, #F2F5FF 0%, var(--neon-a) 48%, var(--neon-b) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 20px rgba(var(--glow), 0.35)); }
+  .sub { color: var(--ink-soft); font-size: 15px; margin: 0; }
+
+  /* glass panel */
+  .panel { border-radius: 14px; padding: 1.25rem 1.1rem 1.1rem; margin-bottom: 1.25rem; border: 1px solid var(--line); border-top-color: rgba(255,255,255,0.15);
+    background: linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.018) 62%), var(--card);
+    -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 0 0 1px rgba(var(--glow), 0.12), 0 0 40px -14px rgba(var(--glow), 0.5), 0 22px 44px -26px rgba(0,0,0,0.85); }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .panel { background: var(--card-solid); } }
+  fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
+  legend { padding: 0; margin: 0 0 0.9rem; font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 600; color: var(--neon-a); text-shadow: 0 0 14px rgba(var(--glow), 0.6); }
+
+  .grid-form { display: grid; grid-template-columns: 1fr; gap: 0.9rem; }
+  @media (min-width: 520px) { .grid-form { grid-template-columns: 1fr 1fr; } .field.span2 { grid-column: span 2; } }
+  .field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+  label { font-size: 14px; font-weight: 500; color: var(--ink-soft); }
+  input { font-family: inherit; font-size: 16px; padding: 0.7rem 0.8rem; width: 100%; min-width: 0; min-height: 46px; border-radius: 10px; color: var(--ink);
+    background: rgba(255,255,255,0.045); border: 1px solid var(--line-strong); transition: border-color 0.2s ease, box-shadow 0.25s ease, background 0.2s ease; -webkit-appearance: none; appearance: none; }
+  input[type="number"] { -moz-appearance: textfield; }
+  input:focus { outline: none; background: rgba(255,255,255,0.075); border-color: rgba(var(--glow), 0.85); box-shadow: 0 0 0 3px rgba(var(--glow), 0.18), 0 0 22px -4px rgba(var(--glow), 0.6); }
+  input::placeholder { color: #9DA9C7; opacity: 1; }
+  input[readonly] { color: var(--neon-a); font-weight: 600; background: rgba(34,211,238,0.08); cursor: default; font-family: 'JetBrains Mono', monospace; }
+  #f-lot, #f-risk, #f-balance, #f-entry-price, #f-sl-price { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+  .calc-note { font-size: 14px; color: var(--ink-soft); margin: 1rem 0 0; min-height: 1.4em; line-height: 1.55; overflow-wrap: anywhere; word-break: break-word; }
+  .btn-row { margin-top: 0.8rem; display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  .btn { flex: 1 1 150px; font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 500; min-height: 46px; padding: 0.55rem 0.9rem; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(255,255,255,0.06); color: var(--ink); cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.25s ease, background 0.2s ease, transform 0.15s ease; }
+  .btn:hover { background: rgba(255,255,255,0.10); border-color: rgba(var(--glow), 0.6); box-shadow: 0 0 22px -4px rgba(var(--glow), 0.6); }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: linear-gradient(135deg, #22D3EE, #34D399); color: #06131F; font-weight: 600; border-color: transparent; box-shadow: 0 0 26px -4px rgba(34,211,238,0.75), 0 8px 18px -10px rgba(52,211,153,0.85); }
+  .btn-primary:hover { filter: brightness(1.08); background: linear-gradient(135deg, #22D3EE, #34D399); }
+  .foot { font-size: 13px; color: var(--ink-faint); margin: 0.25rem 0 0; text-align: center; }
+  #install-btn { display: none; margin: 0 auto 1rem; max-width: 320px; }
+  @media (prefers-reduced-motion: reduce) { .app::before, .eyebrow::before { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="wrap">
+    <header>
+      <p class="eyebrow">HARIHARAN SYSTEM</p>
+      <h1>Position Size Calculator</h1>
+      <p class="sub">Paste your entry and stop loss, and the lot size is worked out for you.</p>
+    </header>
+
+    <button type="button" class="btn btn-primary" id="install-btn">Install app on this phone</button>
+
+    <div class="panel">
+      <fieldset>
+        <legend>Position size calculator</legend>
+        <div class="grid-form">
+          <div class="field span2"><label for="f-pair">Currency pair</label><input type="text" id="f-pair" placeholder="EUR/USD" required autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase"></div>
+          <div class="field"><label for="f-entry-price">Entry price (paste from TradingView)</label><input type="text" inputmode="decimal" id="f-entry-price" placeholder="0.85000" autocomplete="off"></div>
+          <div class="field"><label for="f-sl-price">Stop loss price (paste from TradingView)</label><input type="text" inputmode="decimal" id="f-sl-price" placeholder="0.84850" autocomplete="off"></div>
+          <div class="field span2"><label for="f-slpips">Distance (pips, auto)</label><input type="text" id="f-slpips" readonly tabindex="-1" placeholder="auto"></div>
+          <div class="field"><label for="f-risk">Risk %</label><input type="number" inputmode="decimal" id="f-risk" value="1" min="0" step="any"></div>
+          <div class="field"><label for="f-balance">Account balance ($) · initial</label><input type="number" inputmode="decimal" id="f-balance" min="0" step="any" placeholder="10000"></div>
+          <div class="field span2"><label for="f-lot">Lot size (auto)</label><input type="number" inputmode="decimal" id="f-lot" step="any" placeholder="auto"></div>
+        </div>
+        <p class="calc-note" id="calc-note" aria-live="polite"></p>
+        <div class="btn-row"><button type="button" class="btn" id="lot-auto">Recalculate lot</button><button type="button" class="btn" id="fx-refresh">Refresh exchange rate</button></div>
+      </fieldset>
+    </div>
+    <p class="foot">Risk is a fixed % of the initial balance. Live exchange rates are fetched when the quote currency is not USD.</p>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+// ---- Remember the last pair / risk % / balance on this phone (convenience only; does not touch any calculation) ----
+const STORE = 'hs-poscalc:';
+const saveField = (k, v) => { try { localStorage.setItem(STORE + k, v); } catch (e) {} };
+const loadField = (k) => { try { return localStorage.getItem(STORE + k); } catch (e) { return null; } };
+{
+  const p = loadField('pair'), r = loadField('risk'), b = loadField('balance');
+  if (p) $('f-pair').value = p;
+  if (r) $('f-risk').value = r;
+  if (b) $('f-balance').value = b;
+}
+
+// ======================================================================
+// Everything between these markers is copied unchanged from the
+// HARIHARAN SYSTEM trading journal (Risk sizing section).
+// The only difference: the per-account balance lookup is replaced by the
+// balance field, because this app has no accounts.
+// ======================================================================
+// ---- Risk sizing: fixed % of INITIAL balance (floating P&L ignored) + live FX rate ----
+let lotManual = false, lastCalc = null, fxCache = null;
+async function loadFx(force) {
+  if (!force && fxCache && Date.now() - fxCache.at < 15 * 60 * 1000) return fxCache;
+  const srcs = [
+    ['https://open.er-api.com/v6/latest/USD', j => ({ rates: j.rates, asOf: j.time_last_update_utc })],
+    ['https://api.frankfurter.app/latest?from=USD', j => ({ rates: j.rates, asOf: j.date })]
+  ];
+  for (const [url, pick] of srcs) {
+    try { const r = await fetch(url); if (!r.ok) continue; const p = pick(await r.json()); if (p.rates) { fxCache = { ...p, at: Date.now() }; return fxCache; } } catch (e) {}
+  }
+  return null;
+}
+async function sizeTrade(pair, balance, riskPct, pips, force) {
+  const base = pair.slice(0, 3), quote = pair.slice(3, 6);
+  let quoteUsd = 1, asOf = '';
+  if (quote !== 'USD') {
+    const fx = await loadFx(force);
+    if (!fx || !fx.rates[quote]) return null;
+    quoteUsd = 1 / fx.rates[quote]; asOf = fx.asOf;
+  }
+  const pipSize = quote === 'JPY' ? 0.01 : 0.0001;
+  const pipUsd = pipSize * 100000 * quoteUsd;           // $ per pip per 1.00 lot
+  const riskUsd = balance * riskPct / 100;
+  const lot = Math.max(0.01, Math.floor(riskUsd / (pips * pipUsd) * 100) / 100);
+  return { lot, riskUsd, pipUsd, quoteUsd, quote, asOf };
+}
+async function recalcForm(force) {
+  const pair = $('f-pair').value.trim().toUpperCase().replace(/[^A-Z]/g, '');
+  const num = (v) => parseFloat(String(v).replace(/[\s,]/g, ''));
+  const pipSize = pair.slice(3, 6) === 'JPY' ? 0.01 : 0.0001;
+  const ep = num($('f-entry-price').value), sp = num($('f-sl-price').value);
+  const dist = (ep > 0 && sp > 0) ? Math.abs(ep - sp) : 0, pips = dist / pipSize;
+  $('f-slpips').value = pips > 0 ? pips.toFixed(1) : '';
+  const bal = parseFloat($('f-balance').value), risk = parseFloat($('f-risk').value);
+  const note = $('calc-note');
+  if (!(bal > 0)) { note.textContent = 'Enter this account\u2019s initial balance to size the position.'; return; }
+  if (/^(XAU|XAG|BTC|ETH)/.test(pair)) { note.textContent = 'Metals and crypto use different contract sizes \u2014 type the lot manually.'; return; }
+  if (pair.length !== 6) { note.textContent = 'Enter a 6-letter pair, e.g. EURGBP.'; return; }
+  if (!(ep > 0) || !(sp > 0)) { note.textContent = 'Paste the entry price and stop loss price from TradingView.'; return; }
+  if (ep === sp) { note.textContent = 'Entry and stop loss are the same price.'; return; }
+  if (!(risk > 0)) { note.textContent = 'Enter a risk % above 0.'; return; }
+  note.textContent = 'Calculating\u2026';
+  const r = await sizeTrade(pair, bal, risk, pips, force);
+  if (!r) { note.textContent = 'Could not get a live exchange rate (offline?). Type the lot size manually.'; return; }
+  lastCalc = r;
+  if (!lotManual) $('f-lot').value = r.lot;
+  note.textContent = `Distance ${dist.toFixed(5)} = ${pips.toFixed(1)} pips \u00b7 Risk $${r.riskUsd.toFixed(2)} (${risk}% of initial $${bal}) \u00f7 (${pips.toFixed(1)} pips \u00d7 $${r.pipUsd.toFixed(2)}/pip/lot) = ${r.lot} lot` + (r.quote !== 'USD' ? ` \u00b7 ${r.quote}/USD ${r.quoteUsd.toFixed(5)} (rate: ${r.asOf})` : '');
+}
+['f-pair', 'f-risk', 'f-entry-price', 'f-sl-price', 'f-balance'].forEach(id => $(id).addEventListener('input', () => { recalcForm(); }));
+$('f-lot').addEventListener('input', () => { lotManual = true; });
+$('lot-auto').addEventListener('click', () => { lotManual = false; recalcForm(); });
+$('fx-refresh').addEventListener('click', () => { recalcForm(true); });
+// ======================================================================
+// end of code copied from the HARIHARAN SYSTEM
+// ======================================================================
+
+// remember pair / risk / balance for next time
+$('f-pair').addEventListener('input', () => saveField('pair', $('f-pair').value));
+$('f-risk').addEventListener('input', () => saveField('risk', $('f-risk').value));
+$('f-balance').addEventListener('change', () => { const v = parseFloat($('f-balance').value); if (v > 0) saveField('balance', String(v)); });
+recalcForm();
+
+// ---- PWA: service worker + optional install button ----
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; $('install-btn').style.display = 'block'; });
+$('install-btn').addEventListener('click', async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  try { await deferredInstall.userChoice; } catch (e) {}
+  deferredInstall = null; $('install-btn').style.display = 'none';
+});
+window.addEventListener('appinstalled', () => { $('install-btn').style.display = 'none'; });
+</script>
+</body>
+</html>
